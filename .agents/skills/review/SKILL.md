@@ -7,23 +7,44 @@ description: "Review code changes against the project's six review criteria. Use
 
 Review the requested target against all six criteria below.
 
-## Independent Reviewer
+## Reviewer Continuity and Isolation
 
-Unless the assignment explicitly identifies the current agent as the context-isolated reviewer, act as the review coordinator:
+Choose the review mode from the relationship between the current session and the work, not from a model switch:
+
+- **Initial review after implementation in the current session:** use a context-isolated reviewer. Changing the current model does not isolate it from the implementation history.
+- **Re-review by the session that owned the earlier findings:** review directly and retain continuity. This includes a separate development session applying comments and then returning the fixes to the original review session.
+- **Re-review inside the implementation session:** use a context-isolated reviewer unless that session is explicitly identified as the context-isolated reviewer from the start.
+- **Fresh challenger pass:** optionally add a context-isolated reviewer to a continuity re-review when the fixes are broad, high-risk, or substantially change the original design. Do not use it as a substitute for verifying the original findings.
+
+Unless the review owner is the current session or the assignment explicitly identifies the current agent as the isolated reviewer, act as review coordinator:
 
 1. Spawn a fresh subagent without the parent conversation. On Pi, enable the subagent tools if needed, then call `subagent({ agent: "reviewer", task: "...", options: { context: "fresh" } })`. On other runtimes, use the equivalent context isolation.
-2. Identify it explicitly as the context-isolated reviewer. Keep it read-only, tell it to read this skill, and instruct it not to delegate the review again. Require it to assess every equally weighted criterion and use the report format below.
-3. Pass only the original requirement or acceptance criteria, the repository path, and the review target such as the working tree, diff, branch, commit, or pull request. Do not pass the parent agent's reasoning, suspected defects, implementation rationale, or draft conclusions. For a follow-up pass, also supply prior findings per "Re-review After Fixes" below.
+2. Identify it explicitly as the context-isolated reviewer. Keep product code read-only, tell it to read this skill, and instruct it not to delegate the review again. Require it to assess every equally weighted criterion and use the report format below.
+3. Pass only the original requirement or acceptance criteria, the repository path, the review target such as the working tree, diff, branch, commit, or pull request, and the review-state file. Do not pass the parent agent's reasoning, suspected defects, implementation rationale, or draft conclusions. For a follow-up pass, also supply prior findings per "Re-review After Fixes" below.
 
-If the assignment identifies the current agent as the context-isolated reviewer, perform the review directly and do not spawn another subagent or edit files.
+If the assignment identifies the current agent as the context-isolated reviewer, perform the review directly and do not spawn another subagent or edit product files.
 
-After the reviewer returns, report only confirmed findings. For an implementation task, fix P1 and P2 findings, rerun relevant checks, and run another independent review while unresolved P1 or P2 findings remain. Once only P3 findings remain, stop the re-review loop and put those P3 findings to the user for a decision; do not fix or re-review P3 items unless the user explicitly asks. For a review-only task, do not edit. If a context-isolated subagent is unavailable, state that the independent review was not completed and do not claim a full review.
+After the reviewer returns, report only confirmed findings. For an implementation task, fix P1 and P2 findings, rerun relevant checks, and re-review while unresolved P1 or P2 findings remain. Preserve the review mode: a continuity review stays with its review owner, while an isolated review uses the same isolated reviewer when resumable or another fresh reviewer. Once only P3 findings remain, stop the re-review loop and put those P3 findings to the user for a decision; do not fix or re-review P3 items unless the user explicitly asks. For a review-only task, do not edit. If a context-isolated reviewer is required but unavailable, state that the independent review was not completed and do not claim a full review.
+
+## Review State
+
+Do not make a subagent process the only copy of review progress. Before starting an isolated or expected multi-pass review, create a repository-local review-state file in an untracked path, using a user-specified location when provided, or a tool-provided temporary artifact when available. Tell the user which state file is being used. Keep product code read-only while allowing updates to this file.
+
+Record, as the review proceeds:
+
+- Requirement and review target, including the reviewed revision and base or prior revision.
+- Review mode and reviewer owner.
+- Progress and unchecked regions for each of the six criteria.
+- Each finding's ID, priority, status, criterion, evidence, and last checked revision.
+- Delta examined since the prior pass and any validation that remains incomplete.
+
+Checkpoint each completed criterion rather than waiting to write the whole report. On interruption or model change, resume from this file, explicitly re-open unchecked criteria, and distinguish completed verification from inferred continuity. A recovered report is not an independent review if the recovering agent inherited implementation context.
 
 ## Re-review After Fixes
 
 When the target is a follow-up pass after some earlier findings were addressed:
 
-1. Pass the prior findings to the context-isolated reviewer alongside the requirement and target, and ask it to verify each is resolved. Do not pass how the parent agent judged them or why they were raised.
+1. Keep the original review owner when it still exists; pass it the prior findings alongside the requirement and target and verify each is resolved. Preserve any evidence and rationale in the review state, but do not give a new isolated reviewer the prior reviewer's speculative implementation reasoning.
 2. Give the reviewer both diffs it needs: the delta the fixes produced (e.g. working tree vs. the last reviewed commit, or the new commits since the prior pass) and the full review target (e.g. branch vs. base), so it can attribute each new finding to a changed region.
 3. Instruct the reviewer to still assess all six criteria across the whole target, not only the fixed regions.
 
@@ -54,7 +75,7 @@ Treat all six criteria as independent and equal in importance. Their order is no
 
 ## Report Format
 
-Begin with a `### Review summary` section. Make it concise but substantive enough to demonstrate an independent understanding of the change. Explain:
+Begin with a `### Review summary` section. Include one concise line naming the review mode: `initial isolated`, `continuity re-review`, `implementation-session isolated`, or `fresh challenger`. Make the summary substantive enough to demonstrate independent understanding of the change. Explain:
 
 1. The user-visible or operational problem and the intended outcome. State why the change is needed; a list of new APIs, types, or behaviors is not the purpose.
 2. The material behavior or design changes, rather than a file-by-file inventory.
