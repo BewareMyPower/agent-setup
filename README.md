@@ -11,6 +11,7 @@ My personal global setup for coding agents, reused on every machine: shared inst
 | `pi/open-tui.json` | Footer and interface options for the `pi-open-tui` extension.     |
 | `pi/agents/`       | Pi subagent definitions, linked into `~/.pi/agent/agents`.        |
 | `pi/setup.sh`      | Bootstrap for a fresh machine.                                    |
+| `how-magpie-functions.md` | How Magpie adapts Pi to Devin, including exposing and pricing a new model. |
 
 ## Fresh machine
 
