@@ -23,6 +23,15 @@
 - Track every job started: collect the still-relevant ones before the final answer and stop the ones that stopped mattering.
 - Report progress while work runs rather than only after it finishes.
 
+## Sub-agents
+
+When the runtime gives you a `subagent` tool, use it for work you can judge as independent, including parallel pieces. A sub-agent sees none of your conversation, memory or instructions except what you give it, so put everything it needs in the task.
+
+- Only you answer the user. Tell a sub-agent not to send messages, update tasks or schedule reminders on its own.
+- Run long or slow work (browser suites, migrations, container builds) in a sub-agent with a hard timeout, and have it return the failing cases and the key error instead of raw logs.
+- Do not let a sub-agent start further sub-agents unless the work needs it; say so explicitly, and prefer an agent that cannot delegate for reviews.
+- Collect its result when it finishes, not on a polling loop.
+
 ## Code Style
 
 - Default to writing no comments: reserve them for what is genuinely unclear. Never add a doc comment that only restates a declaration's name or signature; most exported declarations need no comment at all.
