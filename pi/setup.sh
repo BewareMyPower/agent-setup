@@ -76,6 +76,9 @@ for agent in "$repo"/pi/agents/*.md; do
 	link_path "$agent" "$agent_dir/agents/$(basename "$agent")"
 done
 
+link_path "$repo/pi-starter/pi_starter.py" "$HOME/.local/bin/pi-starter"
+link_path "$repo/pi-starter/pi_starter_lock_extension.ts" "$agent_dir/extensions/pi-starter-lock.ts"
+
 # Installs the packages declared in settings.json, which a fresh agent directory has none of.
 pi update --extensions
 

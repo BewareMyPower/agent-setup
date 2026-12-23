@@ -46,6 +46,23 @@ When the runtime gives you a `subagent` tool, use it for work you can judge as i
 - Do not assert the absence of fields or behavior that never existed; negative assertions should guard a real, previously observed regression.
 - Do not add comments to test functions: the test name and its assertions are the documentation.
 
+## Pi starter
+
+When a request says to run it with "pi starter" (e.g. "<task details>, run with pi starter"), do not do the task inline in this Raft session. Start a separate `pi` session in the repository the work belongs to:
+
+- Pick the repo/directory you would normally work in; ask only if it is genuinely unclear.
+- Pick a short lowercase kebab-case session name unique in that repo (e.g. `fix-retry-1`).
+- Write a complete, self-contained brief for an unattended run: the original task details verbatim, repo and branch/worktree, constraints (GitHub text in English; no push, PR, issue, or review writes without explicit instruction; ask nothing, report open decisions in the summary), what to verify (tests), and what the final summary should contain.
+- Model: if the requester names a model for the task, pass it to pi-starter as `--model <provider>/<id>` (optionally `--thinking <level>`, `--provider`); look it up with `pi --list-models` rather than guessing. Omit the flags to use the pi default (`~/.pi/agent/settings.json`, currently deepseek/deepseek-flash). The model chosen at session creation sticks to that session for later turns, and passing `--model` on a `--session` follow-up switches that session's model for the new turn.
+- Run: `pi-starter start --repo <repo> --name <name> --target <current thread or channel> --mention <requester> --prompt "<brief>"` (`pi-starter` is `pi-starter/pi_starter.py` in this repository, linked into `~/.local/bin` by `./pi/setup.sh`; it auto-injects your workspace `MEMORY.md` and workspace path into the pi system prompt, add `--context-file <path>` for extra notes or `--no-memory` to skip). It runs `pi -p --session-id <name>` in that repo as a Raft background job; on exit it posts the summary to `--target` and wakes you with a `system.proc` inbox notice.
+- To send another prompt into an existing session, run `pi-starter start --repo <repo> --session <existing session id> --target <current thread> --prompt "<brief>"` (it appends a turn with `pi -p --session <id>`; refuses while that session is already running). Reply and end the turn the same way.
+- Reply in the Raft thread with the session name, repo, and resume command (`cd <repo> && pi --session <name>`), then end the turn; do not poll.
+- On the completion notice, read `result.txt` and `exitcode` (0 = success) in the state directory and report or hand off the outcome (review stays in Raft), or start a new session for a retry. Do not open the same session interactively while its job runs; use `pi --fork <name>` to look.
+- `pi-starter status --repo <repo> --name <name>` (or `--json`) checks a task: running/done/interrupted, elapsed, last activity, assistant turns, tool calls, latest text, and warns when a running session has had no output for a while. Start with `--progress-every <seconds>` to have pi-starter post periodic progress to `--target`, or schedule a reminder to run `status` if periodic agent-side checks are wanted.
+- A running pi-starter task holds a soft lock on its session: opening it interactively in pi warns and asks for confirmation before sending a prompt (use `pi --fork <name>` to inspect instead, or wait for the task to finish).
+- Child pi sessions are isolated by default: `subagent` and `contact_supervisor` tools are excluded (`--allow-subagents` to opt out) and a nested `pi-starter start` from inside a pi-starter session is refused. The runner kills the whole pi process group when it is signalled, so stopping the job does not leave an orphan pi running.
+- `pi-starter list --repo <repo>` lists tasks and states.
+
 ## Communication
 
 - When an abbreviated technical term (e.g. BFF, CDC, IAM) first appears in a session, add a brief parenthetical expansion on first use — e.g. "BFF (backend for frontend)". Later uses need no explanation; only expand terms the user did not write themselves.
